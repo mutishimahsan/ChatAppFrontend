@@ -1,0 +1,7 @@
+form {
+  font-size: 15px;
+}
+
+input.ng-invalid.ng-touched {
+  border-color: #dc3545;
+}

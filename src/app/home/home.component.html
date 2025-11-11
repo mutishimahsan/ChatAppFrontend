@@ -1,0 +1,575 @@
+<div class="container-fluid py-4 px-3 bg-light min-vh-100">
+    <!-- Invite User Modal -->
+    <div class="modal fade" [class.show]="showInviteDialog" style="display: block;" *ngIf="showInviteDialog">
+        <div class="modal-dialog">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Invite User to Chat</h5>
+                    <button type="button" class="btn-close" (click)="showInviteDialog = false"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label for="inviteEmail" class="form-label">Enter user's email address</label>
+                        <input type="email" class="form-control" id="inviteEmail" [(ngModel)]="inviteEmail"
+                            placeholder="user@example.com">
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" (click)="showInviteDialog = false">Cancel</button>
+                    <button type="button" class="btn btn-primary" (click)="sendInvite()">
+                        <i class="fas fa-paper-plane me-1"></i> Send Invite
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade show" *ngIf="showInviteDialog"></div>
+
+    <!-- ✅ NEW: Blocked Users Modal -->
+    <div class="modal fade" [class.show]="showBlockedUsersModal" style="display: block;" *ngIf="showBlockedUsersModal">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Blocked Users</h5>
+                    <button type="button" class="btn-close" (click)="closeBlockedUsersModal()"></button>
+                </div>
+                <div class="modal-body">
+                    <p *ngIf="!blockedUsers.length" class="text-muted text-center">You haven't blocked anyone.</p>
+                    <ul class="list-group list-group-flush">
+                        <li *ngFor="let user of blockedUsers"
+                            class="list-group-item d-flex justify-content-between align-items-center">
+                            <span>{{ user.firstName }} {{ user.lastName }}</span>
+                            <button class="btn btn-sm btn-outline-primary"
+                                (click)="unblockUser(user.id)">Unblock</button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" (click)="closeBlockedUsersModal()">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    <div class="modal-backdrop fade show" *ngIf="showBlockedUsersModal"></div>
+
+    <!-- Pending Invites Toast Notification -->
+    <div *ngIf="pendingInvites.length" class="position-fixed bottom-0 end-0 p-3" style="z-index: 1100;">
+        <div class="toast show" role="alert" aria-live="assertive" aria-atomic="true">
+            <div class="toast-header bg-primary text-white">
+                <strong class="me-auto">Chat Invitations</strong>
+                <button type="button" class="btn-close btn-close-white" (click)="pendingInvites = []"></button>
+            </div>
+            <div class="toast-body">
+                <div *ngFor="let invite of pendingInvites" class="mb-3 pb-2 border-bottom">
+                    <p class="mb-2"><strong>{{invite.senderName}}</strong> wants to chat with you</p>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-sm btn-success flex-grow-1" (click)="respondToInvite(invite.id, true)">
+                            <i class="fas fa-check me-1"></i> Accept
+                        </button>
+                        <button class="btn btn-sm btn-danger flex-grow-1" (click)="respondToInvite(invite.id, false)">
+                            <i class="fas fa-times me-1"></i> Decline
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row justify-content-center">
+        <!-- Sidebar - User List -->
+        <div class="col-md-4 col-xl-3 mb-3">
+            <div class="card shadow-sm border-0 h-100">
+                <div class="card-header bg-white d-flex flex-column">
+                    <!-- Current User Info -->
+                    <div class="d-flex align-items-center mb-3">
+                        <img src="https://static.turbosquid.com/Preview/001292/481/WV/_D.jpg"
+                            class="rounded-circle me-2" width="45" height="45" />
+                        <div>
+                            <strong>{{loggedInUser.firstName}} {{loggedInUser.lastName}}</strong>
+                            <p class="text-muted small mb-0">{{loggedInUser.email}}</p>
+                        </div>
+                        <div class="ms-auto dropdown">
+                            <i class="fa fa-ellipsis-v" role="button" data-bs-toggle="dropdown"
+                                style="cursor:pointer;"></i>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li><a class="dropdown-item" href="#">My Profile</a></li>
+                                <li><a class="dropdown-item" style="cursor: pointer;"
+                                        (click)="openBlockedUsersModal()">Blocked Users</a></li>
+                                <li>
+                                    <hr class="dropdown-divider">
+                                </li>
+                                <li><a class="dropdown-item" (click)="onLogout()">Logout</a></li>
+                            </ul>
+                        </div>
+                    </div>
+
+                    <!-- Search and Invite Button -->
+                    <div class="input-group mb-2">
+                        <span class="input-group-text bg-white border-end-0">
+                            <i class="fas fa-search text-muted"></i>
+                        </span>
+                        <input type="text" [(ngModel)]="searchText" (input)="onSearchChange(searchText)"
+                            class="form-control border-start-0" placeholder="Search contacts...">
+                    </div>
+                    <!-- <button class="btn btn-primary btn-sm" (click)="showInviteDialog = true">
+                        <i class="fas fa-user-plus me-1"></i> Invite New User
+                    </button> -->
+
+                    <!-- Contacts & Invite Toggle Buttons -->
+                    <div class="btn-group" role="group">
+                        <button class="btn btn-outline-primary" [class.active]="viewMode === 'contacts'"
+                            (click)="switchView('contacts')">
+                            <i class="fas fa-users me-1"></i> Contacts
+                        </button>
+                        <button class="btn btn-outline-secondary" [class.active]="viewMode === 'invite'"
+                            (click)="switchView('invite')">
+                            <i class="fas fa-user-plus me-1"></i> Invite
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Separator Line -->
+                <div class="border-bottom mx-3 my-1" style="border-color: #ddd;"></div>
+
+                <!-- Users List -->
+                <div class="card-body overflow-auto" style="max-height: 70vh;">
+
+                    <ul class="list-unstyled">
+                        <!-- <<< --- START: ADD AI ASSISTANT ENTRY --- >>> -->
+                        <li [class.bg-light]="chatUser?.id === 'AI'" class="p-2 rounded mb-2" style="cursor:pointer;"
+                            (click)="openAiChat()">
+                            <div class="d-flex align-items-center">
+                                <!-- AI Icon -->
+                                <div class="rounded-circle me-2 d-flex align-items-center justify-content-center"
+                                    style="width: 40px; height: 40px; background-color: #e0e7ff;">
+                                    <i class="fas fa-robot text-primary fa-lg"></i>
+                                </div>
+
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <!-- Top row: Name and Time -->
+                                    <div class="d-flex justify-content-between">
+                                        <span class="fw-semibold">AI Assistant</span>
+                                        <small class="text-muted ms-2">{{ aiLastMessage?.messageDate | formatMessageTime
+                                            }}</small>
+                                    </div>
+
+                                    <!-- Bottom row: Online status and Last Message -->
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="text-muted small text-truncate">
+                                            <i class="fa fa-circle me-1 text-success"></i> <!-- AI is always online -->
+
+                                            <span *ngIf="aiLastMessage">
+                                                {{ aiLastMessage.displayText }}
+                                            </span>
+                                            <span *ngIf="!aiLastMessage">
+                                                Ask me anything...
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                        <!-- <<< --- END: ADD AI ASSISTANT ENTRY --- >>> -->
+
+                        <li *ngFor="let item of filteredUserList" [class.bg-light]="item.isActive"
+                            class="p-2 rounded mb-2" style="cursor:pointer;" (click)="openChat(item)">
+                            <div class="d-flex align-items-center">
+                                <img src="https://static.turbosquid.com/Preview/001292/481/WV/_D.jpg"
+                                    class="rounded-circle me-2" width="40" height="40" />
+
+                                <div class="flex-grow-1" style="min-width: 0;">
+                                    <!-- Added min-width to help ellipsis -->
+                                    <!-- Top row: Name and Time -->
+                                    <div class="d-flex justify-content-between">
+                                        <span class="fw-semibold">{{item.firstName}} {{item.lastName}}</span>
+                                        <!-- Use our new custom pipe for the time -->
+                                        <small class="text-muted ms-2">{{ item.lastMessage?.messageDate |
+                                            formatMessageTime }}</small>
+                                    </div>
+
+                                    <!-- Bottom row: Online status and Last Message Text -->
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <div class="text-muted small text-truncate">
+                                            <i class="fa fa-circle me-1" [class.text-success]="item.isOnline"
+                                                [class.text-secondary]="!item.isOnline"></i>
+
+                                            <!-- Display last message if it exists -->
+                                            <span *ngIf="item.lastMessage">
+                                                <span *ngIf="item.lastMessage.isSender">You: </span>
+                                                {{ item.lastMessage.displayText }}
+                                            </span>
+                                            <!-- Otherwise show online status -->
+                                            <span *ngIf="!item.lastMessage">
+                                                {{ item.isOnline ? 'Online' : 'Offline' }}
+                                            </span>
+                                        </div>
+                                        <!-- You can add unread count badge here if you implement it later -->
+                                    </div>
+                                </div>
+                            </div>
+                        </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Chat Area -->
+        <div class="col-md-8 col-xl-6">
+            <div class="card shadow-sm border-0 h-100 d-flex flex-column">
+                <!-- Chat Header -->
+                <div class="card-header bg-white d-flex align-items-center" *ngIf="chatUser">
+
+                    <!-- AI Header with "Close Chat" -->
+                    <ng-container *ngIf="chatUser.id === 'AI'; else userHeader">
+                        <!-- AI Icon -->
+                        <div class="rounded-circle me-2 d-flex align-items-center justify-content-center"
+                            style="width: 45px; height: 45px; background-color: #e0e7ff;">
+                            <i class="fas fa-robot text-primary fa-lg"></i>
+                        </div>
+                        <!-- AI Name -->
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">{{chatUser.firstName}} {{chatUser.lastName}}</div>
+                            <small class="text-muted"><i class="fa fa-circle me-1 text-success"></i> Online</small>
+                        </div>
+
+                        <!-- <<< --- ADDED: Dropdown Menu for AI Chat --- >>> -->
+                        <div class="ms-auto dropdown">
+                            <i class="fa fa-ellipsis-v text-muted" role="button" data-bs-toggle="dropdown"
+                                style="cursor:pointer;"></i>
+                            <ul class="dropdown-menu dropdown-menu-end">
+                                <li>
+                                    <a class="dropdown-item" (click)="closeChat()" style="cursor:pointer;">
+                                        <i class="fas fa-times me-2"></i> Close Chat
+                                    </a>
+                                </li>
+                            </ul>
+                        </div>
+                    </ng-container>
+
+                    <!-- User Header with "Close Chat" -->
+                    <ng-template #userHeader>
+                        <!-- User Icon -->
+                        <img src="https://static.turbosquid.com/Preview/001292/481/WV/_D.jpg"
+                            class="rounded-circle me-2" width="45" height="45" />
+                        <!-- User Name and Status -->
+                        <div class="flex-grow-1">
+                            <div class="fw-semibold">{{chatUser.firstName}} {{chatUser.lastName}}</div>
+                            <small class="text-muted">
+                                <i class="fa fa-circle me-1" [class.text-success]="chatUser.isOnline"
+                                    [class.text-secondary]="!chatUser.isOnline"></i>
+                                {{ chatUser.isOnline ? 'Online' : 'Offline' }}
+                                <span *ngIf="!chatUser.isContact" class="badge bg-warning ms-2">Invite Required</span>
+                            </small>
+                        </div>
+                        <!-- Block Button and Invite Button -->
+                        <div class="ms-auto d-flex align-items-center">
+                            <button *ngIf="!chatUser.isContact" class="btn btn-sm btn-primary me-3"
+                                (click)="showInviteDialog = true; inviteEmail = chatUser.email">
+                                <i class="fas fa-user-plus me-1"></i> Send Invite
+                            </button>
+                            <div *ngIf="!chatUser.isBlockedByMe">
+                                <button class="btn btn-sm btn-outline-danger me-3" (click)="blockCurrentUser()">
+                                    <i class="fas fa-ban me-1"></i> Block
+                                </button>
+                            </div>
+
+                            <!-- <<< --- ADDED: Dropdown Menu for User Chat --- >>> -->
+                            <div class="dropdown">
+                                <i class="fa fa-ellipsis-v text-muted" role="button" data-bs-toggle="dropdown"
+                                    style="cursor:pointer;"></i>
+                                <ul class="dropdown-menu dropdown-menu-end">
+                                    <li>
+                                        <a class="dropdown-item" (click)="closeChat()" style="cursor:pointer;">
+                                            <i class="fas fa-times me-2"></i> Close Chat
+                                        </a>
+                                    </li>
+                                </ul>
+                            </div>
+                        </div>
+                    </ng-template>
+                </div>
+
+                <!-- Separator Line -->
+                <div class="border-bottom mx-3 my-3" style="border-color: #ddd;" *ngIf="chatUser"></div>
+
+                <!-- Chat Body -->
+                <div #chatContainer class="card-body overflow-auto msg_card_body"
+                    style="flex-grow: 1; max-height: 65vh;">
+                    <div *ngIf="chatUser && !chatUser.isContact"
+                        class="h-100 d-flex flex-column justify-content-center align-items-center text-center p-4">
+                        <div class="mb-3">
+                            <i class="fas fa-user-plus fa-3x text-muted"></i>
+                        </div>
+                        <h5 class="mb-2">You need to invite {{chatUser.firstName}} to chat</h5>
+                        <p class="text-muted mb-3">Send them an invite to start messaging</p>
+                        <button class="btn btn-primary" (click)="showInviteDialog = true; inviteEmail = chatUser.email">
+                            <i class="fas fa-paper-plane me-1"></i> Send Invite
+                        </button>
+                    </div>
+
+                    <div *ngIf="chatUser?.isContact">
+                        <div *ngFor="let m of displayMessages">
+                            <!-- Received Message -->
+                            <div class="d-flex align-items-start mb-3"
+                                *ngIf="m.type === 'received' && !m.isReceiverDeleted">
+
+                                <!-- Conditionally show AI Icon -->
+                                <div *ngIf="m.sender === 'AI'"
+                                    class="rounded-circle me-2 d-flex align-items-center justify-content-center"
+                                    style="width: 40px; height: 40px; background-color: #e0e7ff;">
+                                    <i class="fas fa-robot text-primary fa-lg"></i>
+                                </div>
+
+                                <!-- Conditionally show User Icon (for all other senders) -->
+                                <img *ngIf="m.sender !== 'AI'"
+                                    src="https://static.turbosquid.com/Preview/001292/481/WV/_D.jpg"
+                                    class="rounded-circle me-2" width="40" height="40" />
+
+                                <div class="position-relative bg-light rounded p-2 px-3">
+                                    <div class="dropdown position-absolute top-0 end-0">
+                                        <i class="fa fa-ellipsis-h text-muted" style="cursor:pointer;" role="button"
+                                            id="{{'dropdown-received-'+m.id}}" data-bs-toggle="dropdown"
+                                            aria-expanded="false"></i>
+                                        <ul class="dropdown-menu dropdown-menu-end"
+                                            [attr.aria-labelledby]="'dropdown-received-'+m.id">
+                                            <li>
+                                                <a class="dropdown-item"
+                                                    (click)="deleteMessage(m, 'DeleteForMe', false)">
+                                                    Remove Only For Me
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item"
+                                                    (click)="deleteMessage(m, 'DeleteForEveryone', false)">
+                                                    Remove For Everyone
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div *ngIf="m.content && m.content.trim() !== ''">{{ m.content }}</div>
+
+                                    <div *ngIf="m.fileUrl">
+                                        <!-- Show image preview -->
+                                        <img *ngIf="isImage(m.fileUrl)" [src]="m.fileUrl" class="img-fluid rounded mt-2"
+                                            style="max-height: 150px;" />
+
+                                        <!-- Download Button (for all file types) -->
+                                        <a (click)="downloadAttachment(m.fileUrl)"
+                                            class="d-block mt-2 text-decoration-underline text-primary"
+                                            style="cursor:pointer;">
+                                            📎 Download File
+                                        </a>
+                                    </div>
+
+                                    <div *ngIf="m.isVoiceMessage" class="mt-2">
+                                        <button class="btn btn-sm btn-outline-secondary" (click)="playAudio(m.fileUrl)">
+                                            <i class="fas fa-play me-1"></i> Play Voice Message
+                                        </button>
+                                        <small class="text-muted ms-2">{{ m.content || 'Voice message' }}</small>
+                                    </div>
+
+                                    <div class="text-muted small mt-1">{{ m.messageDate | date: 'shortTime' }}</div>
+                                </div>
+                            </div>
+
+                            <!-- Sent Message -->
+                            <div class="d-flex align-items-start justify-content-end mb-3"
+                                *ngIf="m.type === 'sent' && !m.isSenderDeleted">
+                                <div class="position-relative bg-primary text-white rounded p-2 px-3">
+                                    <div class="dropdown position-absolute top-0 end-0">
+                                        <i class="fa fa-ellipsis-h text-white-50" style="cursor:pointer;" role="button"
+                                            id="{{'dropdown-sent-'+m.id}}" data-bs-toggle="dropdown"
+                                            aria-expanded="false"></i>
+                                        <ul class="dropdown-menu dropdown-menu-end"
+                                            [attr.aria-labelledby]="'dropdown-sent-'+m.id">
+                                            <li>
+                                                <a class="dropdown-item"
+                                                    (click)="deleteMessage(m, 'DeleteForMe', true)">
+                                                    Remove Only For Me
+                                                </a>
+                                            </li>
+                                            <li>
+                                                <a class="dropdown-item"
+                                                    (click)="deleteMessage(m, 'DeleteForEveryone', true)">
+                                                    Remove For Everyone
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                    <div *ngIf="m.content && m.content.trim() !== ''">{{ m.content }}</div>
+
+                                    <div *ngIf="m.fileUrl">
+                                        <!-- Show image preview -->
+                                        <img *ngIf="isImage(m.fileUrl)" [src]="m.fileUrl" class="img-fluid rounded mt-2"
+                                            style="max-height: 150px;" />
+
+                                        <!-- Download Button (for all file types) -->
+                                        <a (click)="downloadAttachment(m.fileUrl)"
+                                            class="d-block mt-2 text-decoration-underline text-light"
+                                            style="cursor:pointer;">
+                                            📎 Download File
+                                        </a>
+                                    </div>
+
+                                    <div *ngIf="m.isVoiceMessage" class="mt-2">
+                                        <button class="btn btn-sm btn-outline-light" (click)="playAudio(m.fileUrl)">
+                                            <i class="fas fa-play me-1"></i> Play Voice Message
+                                        </button>
+                                        <small class="text-white-50 ms-2">{{ m.content || 'Voice message' }}</small>
+                                    </div>
+
+                                    <div class="text-white-50 small mt-1">
+                                        {{ m.messageDate | date: 'shortTime' }}
+                                        <span *ngIf="m.isSeen" class="tick-white">✔✔</span>
+                                        <span *ngIf="!m.isSeen && m.isDelivered" class="tick-white">✔</span>
+                                    </div>
+                                </div>
+                                <img src="https://static.turbosquid.com/Preview/001292/481/WV/_D.jpg"
+                                    class="rounded-circle ms-2" width="40" height="40" />
+                            </div>
+                        </div>
+
+                        <!-- <<< --- START: ADD AI TYPING INDICATOR --- >>> -->
+                        <div *ngIf="isAiTyping" class="d-flex align-items-start mb-3 animate__animated animate__fadeIn">
+                            <!-- AI Icon -->
+                            <div class="rounded-circle me-2 d-flex align-items-center justify-content-center"
+                                style="width: 40px; height: 40px; background-color: #e0e7ff;">
+                                <i class="fas fa-robot text-primary fa-lg"></i>
+                            </div>
+                            <!-- Typing Bubble -->
+                            <div class="bg-light rounded p-2 px-3">
+                                <div class="typing-indicator">
+                                    <span class="typing-dot"></span>
+                                    <span class="typing-dot"></span>
+                                    <span class="typing-dot"></span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Chat Footer -->
+                <div class="card-footer bg-white border-top" *ngIf="chatUser; else noChatSelected">
+                    <!-- Case 1: I have blocked this user -->
+                    <div *ngIf="chatUser.isBlockedByMe" class="text-center p-3">
+                        <p class="mb-2">You blocked {{ chatUser.firstName }}.</p>
+                        <button class="btn btn-primary btn-sm" (click)="unblockUser(chatUser.id)">Unblock</button>
+                    </div>
+
+                    <!-- Case 2: This user has blocked me -->
+                    <div *ngIf="chatUser.amIBlockedByThisUser" class="text-center p-3">
+                        <p>You can't reply to this conversation.</p>
+                    </div>
+
+
+                    <!-- Case 3: No block is active, show the message input -->
+                    <div *ngIf="!chatUser.isBlockedByMe && !chatUser.amIBlockedByThisUser">
+                        <div *ngIf="isTyping" class="text-muted small mb-2">
+                            {{chatUser.firstName}} is typing...
+                        </div>
+
+                        <!-- File size warning with fade-out animation -->
+                        <div *ngIf="fileTooLarge"
+                            class="alert alert-danger small mb-2 animate__animated animate__fadeIn"
+                            [class.animate__fadeOut]="fileWarningTimeout">
+                            File size exceeds maximum limit of {{maxFileSizeMB}}MB
+                        </div>
+
+                        <div *ngIf="selectedFile" class="alert alert-info py-2 px-3">
+                            <img *ngIf="isImage(selectedFile.name)" [src]="filePreviewUrl" class="img-fluid rounded"
+                                style="max-height: 150px;" />
+
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div>
+                                    📎 <strong>{{ selectedFile.name }}</strong>
+                                    <small class="text-muted ms-2">({{ (selectedFile.size / 1024 / 1024).toFixed(2) }}
+                                        MB)</small>
+                                </div>
+                                <button class="btn btn-sm btn-danger" (click)="clearSelectedFile()">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+
+                        </div>
+
+                        <!-- Voice recording UI -->
+                        <div *ngIf="isRecording" class="alert alert-info py-2 px-3 mb-2">
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="text-danger recording-indicator">
+                                    <i class="fas fa-microphone"></i> Recording...
+                                </div>
+                                <div class="flex-grow-1">
+                                    <div class="progress" style="height: 5px;">
+                                        <div class="progress-bar bg-danger" role="progressbar"
+                                            [style.width]="recordingTime / maxRecordingTime * 100 + '%'"></div>
+                                    </div>
+                                </div>
+                                <small class="text-muted">{{maxRecordingTime - recordingTime}}s</small>
+                                <button class="btn btn-sm btn-danger ms-2" (click)="stopRecording()">
+                                    <i class="fas fa-stop"></i> Stop
+                                </button>
+                            </div>
+                            <small class="text-muted">Click the send button when finished</small>
+                        </div>
+
+                        <div *ngIf="selectedFile?.name === 'voice-message.ogg'" class="alert alert-info py-2 px-3 mb-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <i class="fas fa-microphone me-2"></i>
+                                    <span>Voice message ready</span>
+                                </div>
+                                <button class="btn btn-sm btn-outline-danger" (click)="playAudio(selectedFile)">
+                                    <i class="fas fa-play"></i> Play
+                                </button>
+                            </div>
+                        </div>
+
+
+                        <div class="input-group align-items-center gap-2"
+                            *ngIf="chatUser?.isContact; else inviteRequiredFooter">
+                            <!-- 📎 Attachment Button -->
+                            <label class="btn btn-outline-secondary mb-0" for="attachmentInput">
+                                <i class="fas fa-paperclip"></i>
+                            </label>
+                            <input type="file" id="attachmentInput" (change)="onFileSelected($event)"
+                                style="display: none;" accept="*" />
+
+                            <!-- 🎤 Voice Message Button -->
+                            <button class="btn btn-outline-danger mb-0" (click)="toggleVoiceRecording()"
+                                [class.btn-danger]="isRecording" [class.btn-outline-danger]="!isRecording">
+                                <i class="fas" [class.fa-microphone]="!isRecording" [class.fa-stop]="isRecording"></i>
+                            </button>
+
+                            <!-- ✍️ Message Textarea -->
+                            <textarea [(ngModel)]="message" class="form-control" placeholder="Type your message..."
+                                rows="1" (keydown)="onTyping()" style="resize: none;"></textarea>
+
+                            <!-- 📤 Send Button -->
+                            <button class="btn btn-primary" (click)="SendDirectMessage()">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+
+
+
+                        <!-- Invite User to Chat -->
+                        <ng-template #inviteRequiredFooter>
+                            <div class="text-center py-2">
+                                <button class="btn btn-primary"
+                                    (click)="showInviteDialog = true; inviteEmail = chatUser.email">
+                                    <i class="fas fa-user-plus me-1"></i> Invite {{chatUser.firstName}} to Chat
+                                </button>
+                            </div>
+                        </ng-template>
+                    </div>
+                </div>
+
+                <ng-template #noChatSelected>
+                    <div class="card-footer text-center text-muted bg-light">
+                        <em>Select a user to start chatting</em>
+                    </div>
+                </ng-template>
+            </div>
+        </div>
+    </div>
+</div>

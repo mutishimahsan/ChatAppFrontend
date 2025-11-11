@@ -1,0 +1,63 @@
+<h2 class="fw-bold mb-2 text-primary text text-center" style="cursor: pointer;">Sign Up</h2>
+
+
+<div class="text-center mb-4">
+  <img src="/assets/img/single_user.png" class="img-fluid rounded-circle shadow" style="width: 80px; height: 80px;">
+</div>
+
+<form [formGroup]="service.formModel" (submit)="onSubmit()" autocomplete="off">
+
+  <div class="form-group mb-3">
+    <label>Email</label>
+    <input class="form-control rounded-pill px-3 py-2" formControlName="Email">
+    <small class="text-danger" *ngIf="emailControl?.touched && emailControl?.errors?.['email']">
+      Invalid email address.
+    </small>
+  </div>
+
+  <div class="form-group mb-3">
+    <label>First Name</label>
+    <input class="form-control rounded-pill px-3 py-2" formControlName="FirstName">
+  </div>
+
+  <div class="form-group mb-4">
+    <label>Last Name</label>
+    <input class="form-control rounded-pill px-3 py-2" formControlName="LastName">
+  </div>
+
+  <!-- Password -->
+  <div formGroupName="Passwords">
+    <div class="form-group mb-3">
+      <label>Password</label>
+      <input type="password" class="form-control rounded-pill px-3 py-2" formControlName="Password">
+      <small class="text-danger" *ngIf="password?.touched && password?.errors?.['minlength']">
+        Minimum 6 characters required.
+      </small>
+      <small class="text-danger" *ngIf="password?.touched && password?.errors?.['required']">
+        Password is required.
+      </small>
+    </div>
+
+    <!-- Confirm Password -->
+    <div class="form-group mb-4">
+      <label>Confirm Password</label>
+      <input type="password" class="form-control rounded-pill px-3 py-2" formControlName="ConfirmPassword">
+      <small class="text-danger" *ngIf="confirmPassword?.touched && confirmPassword?.errors?.['required']">
+        Confirm Password is required.
+      </small>
+      <small class="text-danger" *ngIf="confirmPassword?.touched && confirmPassword?.errors?.['passwordMismatch']">
+        Passwords do not match.
+      </small>
+    </div>
+  </div>
+
+  <button type="submit" class="btn btn-primary w-100 rounded-pill py-2" [disabled]="!service.formModel.valid">
+    Sign Up
+  </button>
+
+  <p class="text-muted text-center my-3">
+    Already have an account?
+    <span class="text-decoration-underline text-primary" routerLink="/user/login" style="cursor: pointer;">Sign
+      In</span>
+  </p>
+</form>

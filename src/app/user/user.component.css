@@ -1,0 +1,18 @@
+.auth-wrapper {
+  background: linear-gradient(to right, #6a11cb, #2575fc);
+  color: #333;
+}
+
+.auth-card {
+  background-color: #fff;
+  border-radius: 20px;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.1);
+}
+
+.auth-card h2 {
+  font-weight: 600;
+}
+
+.auth-card h2.active {
+  color: #2575fc;
+}

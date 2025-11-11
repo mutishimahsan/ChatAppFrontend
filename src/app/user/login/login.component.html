@@ -1,0 +1,36 @@
+<h2 class="fw-bold mb-2 text-primary text-center" style="cursor: pointer;">Sign In</h2>
+
+
+<div class="text-center mb-4">
+  <img src="/assets/img/single_user.png" class="img-fluid rounded-circle shadow" style="width: 80px; height: 80px;">
+</div>
+
+<form #form='ngForm' (submit)="onSubmit(form)" autocomplete="off">
+  <div class="form-group mb-3">
+    <label class="form-label">Email</label>
+    <input class="form-control rounded-pill px-3 py-2" #UserName="ngModel" name="Email" [(ngModel)]="formModel.email"
+      required>
+  </div>
+
+  <div class="form-group mb-4">
+    <label class="form-label">Password</label>
+    <input type="password" class="form-control rounded-pill px-3 py-2" name="password" [(ngModel)]="formModel.password"
+      required />
+  </div>
+
+  <button type="submit" class="btn btn-primary w-100 rounded-pill py-2" [disabled]="form.invalid">
+    Login
+  </button>
+
+  <p class="text-center mt-2">
+    <a routerLink="/user/forgot-password" class="text-decoration-none text-primary" style="cursor: pointer;">
+      Forgot Password?
+    </a>
+  </p>
+
+  <p class="text-muted text-center my-3">
+    Don't have an account?
+    <span class="text-decoration-underline text-primary" routerLink="/user/register" style="cursor: pointer;">Sign
+      Up</span>
+  </p>
+</form>
